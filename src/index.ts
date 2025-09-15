@@ -5,6 +5,7 @@ import morgan from "morgan";
 import dotenv from "dotenv";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFoundHandler } from "./middleware/notFoundHandler";
+import jwt from "jsonwebtoken";
 
 import { apiRouter } from "./routes/api";
 import connectDB from "./database/connectDB";
@@ -12,14 +13,16 @@ import { APP_CONFIG } from "./config";
 import http from "http";
 import { Server } from "socket.io";
 
-import registerRoomHandlers from "./webRTC/roomHandler";
-import { registerMediaHandlers } from "./webRTC/media";
+import { createWorkers } from "./webRTC/webRTCWorker";
+import { registerRoomEvents } from "./webRTC/roomEvents";
 
 // Load environment variables
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+(() => createWorkers())(); // Immediately invoke to create workers
 
 connectDB(APP_CONFIG.dbUrl)
   .then(() => {
@@ -34,6 +37,8 @@ app.use(helmet()); // Security headers
 app.use(
   cors({
     origin: [
+      "https://urw-middle-wicked-disclaimers.trycloudflare.com",
+      "http://192.168.1.10:3000",
       "http://localhost:3000",
       "http://localhost:3001",
       "http://127.0.0.1:3000",
@@ -84,6 +89,8 @@ const io = new Server(server, {
   path: "/ws",
   cors: {
     origin: [
+      "https://urw-middle-wicked-disclaimers.trycloudflare.com",
+      "http://192.168.1.10:3000",
       "http://localhost:3000",
       "http://localhost:3001",
       "http://127.0.0.1:3000",
@@ -97,8 +104,6 @@ const io = new Server(server, {
 });
 
 app.set("io", io);
-
-import jwt from "jsonwebtoken";
 
 io.use((socket, next) => {
   // Expect JWT in query param or in auth header
@@ -137,9 +142,7 @@ io.use((socket, next) => {
 
 io.on("connection", (socket) => {
   console.log(`User connected: ${socket.decoded?.user?.id || "anonymous"}`);
-  // registerMeeting(io, socket);
-  registerRoomHandlers(io, socket);
-  registerMediaHandlers(io, socket);
+  registerRoomEvents(io, socket);
 });
 
 // Start server

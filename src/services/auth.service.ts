@@ -30,7 +30,10 @@ class AuthService {
     const isPasswordValid = String(password) === String(user.password);
 
     if (!isPasswordValid) {
-      throw new Error("Invalid password");
+      return {
+        user: null,
+        token: null,
+      };
     }
 
     // Filter sensitive data before returning

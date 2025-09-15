@@ -11,6 +11,10 @@ class AuthController {
     console.log(req.body);
     const { email, password } = req.body;
     const user = await this.authService.login(email, password);
+
+    if (!user.user) {
+      return res.status(403).json({ message: "Login failed." });
+    }
     return res.status(200).json(user);
   }
 

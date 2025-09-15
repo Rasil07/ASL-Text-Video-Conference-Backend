@@ -110,6 +110,8 @@ export async function registerMediaHandlers(io: Server, socket: Socket) {
 
       try {
         const { transport, params } = await createWebRtcTransport(room.router);
+
+        transport.appData = { direction: data.direction };
         peer.transports.set(transport.id, transport);
 
         console.log("✅ WebRTC transport created:", {
@@ -329,14 +331,26 @@ export async function registerMediaHandlers(io: Server, socket: Socket) {
           return cb({ error: "RTP capabilities not set" });
         }
 
-        const producerPeerTransport = peer.transports.get(transportId);
-        if (!producerPeerTransport) {
-          console.error("❌ Transport not found for consumer:", {
-            transportId,
-            availableTransports: Array.from(peer.transports.keys()),
+        const recvTransport = [...peer.transports.values()].find(
+          (t: any) => t.appData?.direction === "recv"
+        );
+
+        if (!recvTransport) {
+          console.error("❌ No recv transport found for consumer:", {
+            code,
+            userId: socket.decoded?.user?.id,
           });
-          return cb({ error: "Transport not found" });
+          return cb({ error: "No recv transport found" });
         }
+
+        // const producerPeerTransport = peer.transports.get(transportId);
+        // if (!producerPeerTransport) {
+        //   console.error("❌ Transport not found for consumer:", {
+        //     transportId,
+        //     availableTransports: Array.from(peer.transports.keys()),
+        //   });
+        //   return cb({ error: "Transport not found" });
+        // }
 
         const producer = [...room.peers.values()]
           .flatMap((p) => [...p.producers.values()])
@@ -375,7 +389,7 @@ export async function registerMediaHandlers(io: Server, socket: Socket) {
           return cb({ error: "Cannot consume" });
         }
 
-        const consumer = await producerPeerTransport.consume({
+        const consumer = await recvTransport.consume({
           producerId,
           rtpCapabilities: peer.rtpCapabilities!,
           paused: true, // start paused; client will resume

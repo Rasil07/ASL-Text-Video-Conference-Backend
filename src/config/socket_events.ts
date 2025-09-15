@@ -8,10 +8,13 @@ export const SOCKET_EVENTS = {
   // ============================================================================
   // ROOM EVENTS (Client → Server)
   // ============================================================================
+
+  // ============================================================================
   ROOM: {
     // Room Management
     CREATE: "room:create",
     JOIN: "room:join",
+
     LEAVE: "room:leave",
     END: "room:end",
     LIST: "room:list",
@@ -19,8 +22,18 @@ export const SOCKET_EVENTS = {
     LIST_CHANGED: "room:list-changed",
     // Participant Management
     UPDATE_PARTICIPANT_STATUS: "room:update-participant-status",
-  },
+    NEW_PRODUCER: "room:new-producer",
+    PRODUCER_CLOSED: "room:producer-closed",
 
+    GET_PRODUCERS: "room:get-producers",
+
+    ON: {
+      PEER_JOINED: "room:peer-joined",
+      PEER_LEFT: "room:peer-left",
+      NEW_PRODUCER: "room:new-producer",
+      PRODUCER_CLOSED: "room:producer-closed",
+    },
+  },
   // ============================================================================
   // MEETING EVENTS (Client → Server) - Legacy/Alternative naming
   // ============================================================================
